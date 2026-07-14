@@ -1,0 +1,680 @@
+=== PAGE 1 ===
+JABATAN TENAGA MANUSIA (JTM)
+KEMENTERIAN SUMBER MANUSIA MALAYSIA
+Product Requirements
+Document (PRD)
+Sistem Tempahan Bilik Kuliah Pusat Sumber
+Resource Centre Lecture Room Booking System (e-Tempahan PS-JTM)
+Versi Dokumen: 1.0 (Draf Cadangan)
+Platform Sasaran: Frontend/Hosting: Netlify | Backend/DB: Supabase
+AI Development EngineG:LM 5.2 (Code Generation & Pair-Engineering Assistant)
+Tarikh: 14 Julai 2026
+Klasifikasi: SULIT — Untuk Kegunaan Dalaman JTM
+Disediakan oleh: Unit Teknologi Maklumat, Pusat Sumber JTM
+
+=== PAGE 2 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+Isi Kandungan / Table of Contents
+1. Ringkasan Eksekutif (Executive Summary)
+2. Latar Belakang & Objektif Projek
+3. Skop Sistem (In-Scope / Out-of-Scope)
+4. Peranan Pengguna & Kawalan Akses (RBAC)
+5. Keperluan Fungsian (Functional Requirements)
+6. Aliran Kerja Tempahan & Kelulusan (Booking & Approval Workflow)
+7. Sistem Notifikasi (Notification Engine)
+8. Keperluan Bukan Fungsian (Non-Functional Requirements)
+9. Senibina Sistem (System Architecture) — Supabase & Netlify
+10. Model Data & Skema Pangkalan Data (Data Model)
+11. Reka Bentuk API & Row-Level Security (RLS)
+12. Peranan GLM 5.2 dalam Pembangunan Sistem
+13. Reka Bentuk Antara Muka (UI/UX Screen List)
+14. Pelan Penggunaan (Deployment Plan — Netlify)
+15. Strategi Pengujian (Testing Strategy)
+16. Pematuhan & Keselamatan (PDPA, MyDigital)
+17. Pelan Pelaksanaan & Jadual Masa (Milestones)
+18. Risiko & Mitigasi
+19. Metrik Kejayaan (Success Metrics / KPIs)
+20. Lampiran: Glosari
+SULIT — Dokumen Dalaman JTM Muka Surat 2
+
+=== PAGE 3 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+1. Ringkasan Eksekutif (Executive Summary)
+Pusat Sumber Jabatan Tenaga Manusia (JTM) menguruskan beberapa bilik kuliah yang digunakan secara
+bersama oleh pelbagai bahagian, unit dan program latihan. Proses tempahan bilik kuliah pada masa ini
+dijalankan secara manual/separuh manual (borang kertas, e-mel, atau perkongsian Excel), yang sering
+menyebabkan pertindihan tempahan (double-booking), kesukaran menjejak status kelulusan, dan kelewatan
+notifikasi kepada pengguna apabila berlaku pertembungan, bilik penuh, atau pembatalan tempahan.
+Dokumen ini mencadangkan pembangunan Sistem Tempahan Bilik Kuliah Pusat Sumber (e-Tempahan
+PS-JTM) — sebuah aplikasi web berasaskan awan yang membolehkan kakitangan JTM membuat tempahan bilik
+kuliah secara atas talian, mendapatkan kelulusan automatik daripada Ketua Bahagian Pusat Sumber, serta
+menerima notifikasi masa nyata (real-time) mengenai status tempahan mereka.
+Sistem ini akan dibangunkan menggunakan Supabase sebagai backend-as-a-service (Authentication,
+PostgreSQL Database, Row-Level Security, Storage dan Realtime), dan digunakan (deploy) di Netlify sebagai
+platform hosting frontend serta serverless functions. Proses pembangunan aplikasi akan dipercepatkan dengan
+bantuan GLM 5.2 sebagai AI development engine untuk menjana kod, skema pangkalan data, dasar
+keselamatan (RLS policies), dan ujian automasi berdasarkan spesifikasi dalam PRD ini.
+Perkara Butiran
+Nama Sistem Sistem Tempahan Bilik Kuliah Pusat Sumber (e-Tempahan PS-JTM)
+Pemilik Projek Pusat Sumber, Jabatan Tenaga Manusia (JTM)
+Pengguna Sasaran Kakitangan JTM (User), Ketua Bahagian Pusat Sumber (Supervisor), Pentadbir
+Sistem (Administrator)
+Backend / Database Supabase (PostgreSQL, Auth, Storage, Realtime, Edge Functions)
+Frontend / Hosting Netlify (CI/CD, Netlify Functions, Environment Variables)
+AI Development Engine GLM 5.2 — penjanaan kod, skema DB, RLS, ujian & dokumentasi
+Status Dokumen Draf v1.0 — untuk semakan Ketua Bahagian Pusat Sumber & IT JTM
+SULIT — Dokumen Dalaman JTM Muka Surat 3
+
+=== PAGE 4 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+2. Latar Belakang & Objektif Projek
+2.1 Latar Belakang / Masalah Semasa
+(cid:127) Tempahan bilik kuliah dibuat secara manual (borang fizikal/e-mel), menyebabkan rekod bertaburan dan sukar
+disemak.
+(cid:127) Tiada mekanisme automatik untuk mengesan pertindihan (conflict) masa tempahan bagi bilik yang sama.
+(cid:127) Ketua Bahagian Pusat Sumber tidak mempunyai paparan pusat untuk meluluskan atau menolak tempahan
+dengan cepat.
+(cid:127) Pengguna tidak dimaklumkan secara masa nyata apabila tempahan mereka bertembung, bilik sudah penuh,
+atau dibatalkan.
+(cid:127) Tiada sistem peranan (role) yang jelas antara pengguna biasa, penyelia, dan pentadbir.
+2.2 Objektif Projek
+(cid:127) Membangunkan sistem tempahan bilik kuliah dalam talian yang mesra pengguna dan boleh diakses bila-bila
+masa.
+(cid:127) Mengautomasikan pengesanan pertindihan tempahan (conflict detection) secara masa nyata semasa
+penghantaran borang.
+(cid:127) Mewujudkan aliran kerja kelulusan (approval workflow) formal yang memerlukan pengesahan Ketua Bahagian
+Pusat Sumber.
+(cid:127) Menyediakan sistem notifikasi (dalam-aplikasi & e-mel) untuk pertembungan, bilik penuh, dan pembatalan
+tempahan.
+(cid:127) Melaksanakan kawalan akses berperingkat (RBAC): User, Supervisor, dan Administrator.
+(cid:127) Membina sistem menggunakan seni bina Supabase + Netlify yang kos efektif, selamat dan senang
+diselenggara.
+SULIT — Dokumen Dalaman JTM Muka Surat 4
+
+=== PAGE 5 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+3. Skop Sistem
+3.1 Dalam Skop (In-Scope)
+(cid:127) Pendaftaran & pengesahan identiti pengguna (login) melalui Supabase Auth (e-mel/kata laluan atau SSO).
+(cid:127) Modul tempahan bilik kuliah: pemilihan bilik, tarikh, masa mula/tamat, kursus, dan peralatan.
+(cid:127) Enjin pengesanan pertindihan (conflict) dan semakan kapasiti bilik secara automatik.
+(cid:127) Aliran kerja kelulusan tempahan oleh Ketua Bahagian Pusat Sumber (Approve / Reject / Return for edit).
+(cid:127) Sistem notifikasi dalam-aplikasi (realtime) dan e-mel untuk semua peristiwa status tempahan.
+(cid:127) Papan pemuka (dashboard) mengikut peranan: User, Supervisor, Administrator.
+(cid:127) Modul pentadbiran: pengurusan bilik, peralatan, pengguna & peranan.
+(cid:127) Laporan penggunaan bilik & jejak audit (audit trail) asas.
+3.2 Luar Skop (Out-of-Scope) — Fasa 1
+(cid:127) Integrasi terus dengan sistem HRMIS/MyGovernment atau sistem kehadiran kakitangan JTM.
+(cid:127) Pembayaran atau caj penggunaan bilik (sistem ini adalah percuma untuk kegunaan dalaman).
+(cid:127) Aplikasi mobil native (iOS/Android) — Fasa 1 hanya web responsif (mobile-friendly web app).
+(cid:127) Tempahan sumber selain bilik kuliah (contoh: kenderaan, dewan besar) — boleh dipertimbangkan Fasa 2.
+SULIT — Dokumen Dalaman JTM Muka Surat 5
+
+=== PAGE 6 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+4. Peranan Pengguna & Kawalan Akses (RBAC)
+Sistem menggunakan tiga (3) peringkat peranan seperti diperlukan, masing-masing dengan kebenaran akses
+(permission) berbeza yang dikuatkuasakan melalui Supabase Row-Level Security (RLS) dan logik aplikasi.
+Peranan Deskripsi Kebenaran Utama (Permissions)
+User Kakitangan JTM yang ingin (cid:127) Cipta tempahan baharu
+(Kakitangan/Pensya menempah bilik kuliah untuk (cid:127) Lihat status & sejarah tempahan sendiri
+rah) kursus/program. (cid:127) Kemas kini/batal tempahan (status Pending sahaja)
+(cid:127) Terima notifikasi (conflict, penuh, diluluskan, dibatalkan)
+Supervisor Pegawai bertanggungjawab (cid:127) Lihat semua tempahan menunggu kelulusan
+(Ketua Bahagian meluluskan/menolak semua (cid:127) Luluskan / Tolak / Kembalikan untuk pindaan
+Pusat Sumber) permohonan tempahan bilik di (cid:127) Tetapkan tarikh/bilik 'blackout' (penyelenggaraan)
+bawah Pusat Sumber. (cid:127) Terima notifikasi permohonan baharu & eskalasi
+Administrator Pentadbir teknikal yang (cid:127) Urus data induk bilik & peralatan
+(Pentadbir Sistem menguruskan konfigurasi induk (cid:127) Urus akaun pengguna & peranan
+IT) sistem. (cid:127) Lihat laporan, log audit & analitik penggunaan
+(cid:127) Konfigurasi notifikasi & tetapan sistem
+(cid:127) Override tempahan (kes kecemasan)
+SULIT — Dokumen Dalaman JTM Muka Surat 6
+
+=== PAGE 7 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+5. Keperluan Fungsian (Functional Requirements)
+Keperluan fungsian disusun mengikut lima (5) keperluan teras yang dinyatakan, dipecahkan kepada keperluan
+terperinci (FR) yang boleh diuji (testable).
+5.1 FR-1: Modul Tempahan Bilik Kuliah
+ID Keperluan
+FR-1.1 Sistem mesti memaparkan senarai bilik kuliah Pusat Sumber berserta kapasiti, lokasi dan peralatan
+sedia ada.
+FR-1.2 Sistem mesti membenarkan pengguna membuat tempahan baharu dengan memilih bilik, tarikh, dan
+waktu penggunaan.
+FR-1.3 Sistem mesti memaparkan kalendar/carta ketersediaan bilik (availability calendar) secara visual.
+FR-1.4 Pengguna boleh melihat, mengemaskini, atau membatalkan tempahan sendiri selagi status masih
+'Pending'.
+FR-1.5 Sistem menyimpan sejarah penuh tempahan (created_at, updated_at, status changes) bagi tujuan
+audit.
+5.2 FR-2: Borang Maklumat Tempahan
+Borang tempahan mesti mengandungi medan berikut (mandatori kecuali dinyatakan):
+Medan Jenis Input Keterangan / Validasi
+Nama Pemohon Teks Nama penuh pemohon tempahan (auto-isi daripada profil pengguna,
+boleh disunting).
+No. Telefon Teks/Nombor Nombor telefon bimbit pemohon untuk dihubungi (format validasi:
+01X-XXXXXXX).
+E-mel E-mel Alamat e-mel rasmi/peribadi untuk penerimaan notifikasi (auto-isi
+daripada akaun Supabase Auth).
+Kursus Teks/Pilihan Nama kursus/program yang memerlukan bilik kuliah tersebut.
+Waktu Penggunaan Tarikh + Masa Tarikh, masa mula dan masa tamat penggunaan bilik.
+Peralatan Diperlukan Multi-pilihan Contoh: projektor, mikrofon, sistem PA, papan putih, laptop, capaian
+internet, dsb.
+Bilangan Peserta Nombor Digunakan untuk semakan automatik terhadap kapasiti bilik (kapasiti
+(opsyenal) penuh).
+Catatan Tambahan Teks Panjang Sebarang keperluan atau permintaan khas pemohon.
+(opsyenal)
+5.3 FR-3: Enjin Pengesanan Pertindihan & Kapasiti (Conflict Detection Engine)
+ID Keperluan
+FR-3.1 Sistem mesti menyemak secara automatik sama ada bilik yang dipohon telah ditempah (status
+Approved/Pending) pada tarikh & waktu yang bertindih sebelum penghantaran borang diterima.
+FR-3.2 Jika berlaku pertindihan, sistem mesti memaparkan amaran kepada pengguna dan mencadangkan
+bilik/waktu alternatif yang tersedia.
+SULIT — Dokumen Dalaman JTM Muka Surat 7
+
+=== PAGE 8 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+ID Keperluan
+FR-3.3 Sistem mesti menyemak bilangan peserta berbanding kapasiti maksimum bilik; jika melebihi kapasiti,
+sistem memaparkan status 'Bilik Penuh' dan menghalang penghantaran atau menandakan untuk
+semakan Supervisor.
+FR-3.4 Semakan pertindihan mesti dilaksanakan semula (re-validated) semasa fasa kelulusan, kerana
+keadaan boleh berubah antara masa penghantaran dan semakan Supervisor.
+5.4 FR-4: Aliran Kerja Kelulusan (Approval Workflow)
+ID Keperluan
+FR-4.1 Setiap tempahan baharu mesti berstatus 'Pending' dan dihantar secara automatik kepada Ketua
+Bahagian Pusat Sumber (Supervisor) untuk kelulusan.
+FR-4.2 Hanya pengguna berperanan Supervisor boleh menukar status tempahan kepada 'Approved' atau
+'Rejected'.
+FR-4.3 Supervisor mesti boleh memberikan sebab/catatan (remarks) apabila menolak sesuatu tempahan.
+FR-4.4 Sistem mesti menyokong pilihan 'Return for Edit' — mengembalikan borang kepada pemohon untuk
+pembetulan tanpa perlu tempahan baharu.
+FR-4.5 Sistem boleh dikonfigurasikan untuk eskalasi (notifikasi peringatan) jika tempahan tidak disemak
+dalam tempoh SLA yang ditetapkan (contoh: 24 jam).
+5.5 FR-5: Kawalan Akses Berperingkat (RBAC)
+ID Keperluan
+FR-5.1 Sistem mesti membezakan tiga peringkat peranan: User, Supervisor, dan Administrator, dengan
+kebenaran (permission) unik bagi setiap satu (rujuk Bahagian 4).
+FR-5.2 Kebenaran akses mesti dikuatkuasakan di peringkat pangkalan data (Supabase Row-Level Security)
+— bukan hanya di peringkat antara muka (UI).
+FR-5.3 Administrator boleh menetapkan/menukar peranan mana-mana akaun pengguna melalui panel
+pentadbiran.
+SULIT — Dokumen Dalaman JTM Muka Surat 8
+
+=== PAGE 9 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+5.6 FR-6: Pengurusan Data Induk (Master Data Management)
+ID Keperluan
+FR-6.1 Administrator boleh menambah, mengemaskini, atau menyahaktifkan (deactivate) rekod bilik kuliah
+(nama, lokasi, kapasiti, gambar, status aktif).
+FR-6.2 Administrator boleh menguruskan inventori peralatan yang boleh dipilih semasa tempahan (contoh:
+projektor, mikrofon).
+FR-6.3 Supervisor boleh menetapkan tarikh/waktu 'blackout' (bilik tidak tersedia) untuk tujuan
+penyelenggaraan.
+5.7 FR-7: Laporan & Jejak Audit
+ID Keperluan
+FR-7.1 Sistem mesti menjana laporan kadar penggunaan bilik (utilization report) mengikut tempoh masa, bilik,
+dan bahagian.
+FR-7.2 Sistem mesti menyimpan log audit bagi setiap perubahan status tempahan (siapa, bila, tindakan apa).
+FR-7.3 Administrator dan Supervisor boleh mengeksport laporan dalam format CSV/PDF.
+SULIT — Dokumen Dalaman JTM Muka Surat 9
+
+=== PAGE 10 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+6. Aliran Kerja Tempahan & Kelulusan
+Status tempahan (booking_status) mengikut carta keadaan (state machine) berikut:
+# Status Keterangan
+1 Draft Borang sedang diisi, belum dihantar. (Opsyenal — auto-save).
+2 Pending Borang dihantar; menunggu semakan pertindihan automatik & kelulusan Supervisor.
+3 Under Review Sistem/Supervisor sedang menyemak; boleh 'Return for Edit' kembali ke Draft/Pending.
+4 Approved Diluluskan oleh Ketua Bahagian Pusat Sumber; notifikasi pengesahan dihantar kepada
+pemohon.
+5 Rejected Ditolak oleh Supervisor berserta sebab; notifikasi dihantar kepada pemohon.
+6 Cancelled Dibatalkan oleh pemohon, Supervisor, atau Administrator (override); notifikasi dihantar
+kepada semua pihak berkaitan.
+7 Completed Sesi telah selesai (auto-update selepas masa tamat berlalu); digunakan untuk laporan
+penggunaan.
+Peraturan utama: Tempahan hanya boleh beralih ke status 'Approved' oleh akaun berperanan Supervisor (Ketua
+Bahagian Pusat Sumber). Sebarang percubaan API untuk menukar status kelulusan oleh peranan 'User' mesti
+disekat oleh dasar RLS Supabase, bukan sahaja disembunyikan di UI.
+SULIT — Dokumen Dalaman JTM Muka Surat 10
+
+=== PAGE 11 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+7. Sistem Notifikasi (Notification Engine)
+Notifikasi dihantar melalui dua saluran: (a) Notifikasi dalam-aplikasi secara masa nyata menggunakan Supabase
+Realtime (Postgres Changes / Broadcast), dan (b) E-mel menggunakan Supabase Edge Function yang
+memanggil perkhidmatan penghantaran e-mel pihak ketiga (contoh: Resend atau SendGrid).
+Jenis Peristiwa Keadaan Pencetus Penerima Saluran
+(Trigger)
+Pertindihan Tempahan Semasa penghantaran borang, jika Pemohon (User) In-app (segera) +
+(Conflict) slot masa/bilik bertembung dengan E-mel
+tempahan sedia ada.
+Bilik Penuh (Full Apabila bilangan peserta melebihi Pemohon (User) In-app (segera)
+Capacity) kapasiti maksimum bilik yang dipilih.
+Tempahan Dibatalkan Apabila tempahan dibatalkan oleh Pemohon + In-app + E-mel
+pemohon sendiri, Supervisor, atau Supervisor (jika
+Administrator. berkenaan)
+Permohonan Baharu Setiap kali tempahan baharu Supervisor (Ketua In-app + E-mel
+Menunggu Kelulusan berstatus Pending dihantar. Bahagian Pusat
+Sumber)
+Tempahan Diluluskan / Apabila Supervisor menukar status Pemohon (User) In-app + E-mel
+Ditolak kepada Approved atau Rejected.
+Peringatan Sesi 24 jam & 1 jam sebelum waktu Pemohon (User) In-app + E-mel
+(Reminder) penggunaan bermula (dijana oleh
+Supabase Scheduled Function/cron).
+Eskalasi SLA Tempahan belum disemak dalam Supervisor + E-mel
+tempoh masa yang ditetapkan. Administrator
+7.1 Mekanisme Teknikal Notifikasi
+(cid:127) Postgres Trigger + Supabase Realtime channel 'notifications' untuk paparan segera di UI (loceng notifikasi).
+(cid:127) Supabase Edge Function 'send-notification' dipanggil oleh trigger pangkalan data (database webhook) untuk
+menghantar e-mel.
+(cid:127) Jadual berkala (pg_cron / Supabase Scheduled Functions) untuk peringatan sesi & eskalasi SLA.
+(cid:127) Setiap notifikasi disimpan dalam jadual notifications (rujuk Bahagian 10) untuk sejarah dan status
+'read/unread'.
+SULIT — Dokumen Dalaman JTM Muka Surat 11
+
+=== PAGE 12 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+8. Keperluan Bukan Fungsian (Non-Functional
+Requirements)
+Kategori Keperluan
+Keselamatan Autentikasi melalui Supabase Auth (JWT); semua akses data dikawal RLS; kata laluan
+mengikut dasar kompleksiti minimum; HTTPS wajib (Netlify TLS automatik).
+Prestasi Masa muat halaman utama < 2.5 saat pada rangkaian 4G; semakan pertindihan
+tempahan mesti kembali dalam < 1 saat.
+Kebolehcapaian Sasaran uptime 99.5% memandangkan Supabase & Netlify menyediakan infrastruktur
+(Availability) terurus (managed) dengan SLA masing-masing.
+Kebolehskalaan Seni bina serverless (Netlify Functions + Supabase Edge Functions) membolehkan skala
+automatik mengikut beban.
+Kebolehgunaan Antara muka responsif (mobile-first), disokong Bahasa Melayu sebagai bahasa utama dan
+(Usability) Bahasa Inggeris sebagai pilihan kedua.
+Kebolehselenggaraan Kod sumber diurus melalui Git/GitHub dengan CI/CD Netlify; skema pangkalan data diurus
+melalui migration files Supabase.
+Pematuhan Pematuhan Akta Perlindungan Data Peribadi 2010 (PDPA) dan garis panduan MyDigital /
+Kerangka Keselamatan Siber Sektor Awam.
+Kebolehauditan Semua tindakan kritikal (create/approve/reject/cancel) direkodkan dalam jadual audit_logs
+dengan cap masa & pengguna.
+SULIT — Dokumen Dalaman JTM Muka Surat 12
+
+=== PAGE 13 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+9. Senibina Sistem (System Architecture)
+9.1 Gambaran Keseluruhan
+Sistem menggunakan seni bina Jamstack serverless — frontend statik/SPA dihoskan di Netlify, manakala
+semua logik data, autentikasi dan keselamatan diuruskan oleh Supabase. Pendekatan ini meminimumkan
+overhed pentadbiran pelayan (server) dan sesuai untuk keperluan JTM yang tidak memerlukan infrastruktur
+berat.
+Lapisan Teknologi Fungsi Utama
+Frontend React (Vite) atau Next.js Antara muka pengguna: borang tempahan, kalendar, dashboard,
+(static export) panel admin. Digunakan (deploy) di Netlify.
+Hosting & CI/CD Netlify Hosting statik, Netlify Build (auto-deploy dari Git), Deploy
+Previews untuk setiap Pull Request, pengurusan Environment
+Variables (SUPABASE_URL, SUPABASE_ANON_KEY).
+Serverless Netlify Functions Logik sisi-pelayan yang memerlukan 'secret key' (contoh:
+Functions memanggil Supabase service role untuk laporan admin, integrasi
+e-mel pihak ketiga jika tidak menggunakan Supabase Edge
+Function).
+Autentikasi Supabase Auth Log masuk e-mel/kata laluan, pengurusan sesi (JWT), integrasi
+peranan (custom claims / jadual profiles.role).
+Pangkalan Data Supabase Postgres Menyimpan semua data teras: pengguna, bilik, peralatan,
+tempahan, notifikasi, log audit (skema penuh di Bahagian 10).
+Keselamatan Row-Level Security (RLS) Dasar akses tahap-baris memastikan User hanya nampak/kemas
+Data kini tempahan sendiri; Supervisor nampak semua tempahan
+bahagian; Administrator akses penuh.
+Realtime Supabase Realtime Menghantar kemas kini langsung ke UI apabila status tempahan
+berubah atau notifikasi baharu dicipta (loceng notifikasi, senarai
+tempahan Supervisor).
+Storage Supabase Storage Storan fail sokongan (contoh: gambar bilik, lampiran surat
+kelulusan khas jika diperlukan).
+Edge Functions Supabase Edge Functions Logik pencetus e-mel (send-notification), semakan konflik
+(Deno) lanjutan, dan tugasan berjadual (reminder, SLA escalation,
+auto-complete booking).
+AI Development GLM 5.2 Menjana kod frontend/backend, skema migration SQL, dasar
+Engine RLS, ujian unit/integrasi berdasarkan spesifikasi PRD (rujuk
+Bahagian 12).
+9.2 Rajah Aliran Seni Bina (Konseptual)
+Pengguna (Browser) fi Netlify (Static Frontend + Functions) fi Supabase Auth (pengesahan JWT) fi Supabase
+Postgres + RLS (baca/tulis data tempahan) fi Supabase Realtime (push kemas kini status) fi Supabase Edge
+Function (send-notification) fi Perkhidmatan E-mel Pihak Ketiga (contoh: Resend) fi Peti Masuk E-mel
+Pengguna/Supervisor.
+SULIT — Dokumen Dalaman JTM Muka Surat 13
+
+=== PAGE 14 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+10. Model Data & Skema Pangkalan Data
+Skema konseptual berikut disediakan sebagai asas untuk migration SQL Supabase. Semua jadual menggunakan
+lajur audit standard: created_at, updated_at (timestamptz, default now()).
+10.1 profiles (lanjutan auth.users)
+Lajur Jenis Data Keterangan
+id uuid (PK, FK fi Rujukan terus kepada akaun Supabase Auth.
+auth.users.id)
+full_name text Nama penuh pengguna.
+phone_no text Nombor telefon pengguna.
+email text E-mel (disegerakkan daripada auth.users).
+bahagian text Bahagian/unit kakitangan.
+role text (enum: Peranan pengguna untuk RBAC & dasar RLS.
+user,
+supervisor,
+administrator)
+10.2 rooms (Bilik Kuliah)
+Lajur Jenis Data Keterangan
+id uuid (PK) Pengecam unik bilik.
+room_name text Nama/nombor bilik kuliah.
+location text Lokasi/aras bangunan Pusat Sumber.
+capacity int Kapasiti maksimum peserta.
+is_active boolean Status aktif/tidak aktif (penyelenggaraan).
+image_url text Pautan gambar bilik (Supabase Storage).
+10.3 equipment (Peralatan)
+Lajur Jenis Data Keterangan
+id uuid (PK) Pengecam unik peralatan.
+equipment_name text Contoh: Projektor, Mikrofon, Sistem PA, Papan Putih.
+quantity_available int Kuantiti unit tersedia.
+10.4 bookings (Tempahan)
+Lajur Jenis Data Keterangan
+id uuid (PK) Pengecam unik tempahan.
+user_id uuid (FK fi Pemohon tempahan.
+profiles.id)
+room_id uuid (FK fi Bilik yang ditempah.
+rooms.id)
+SULIT — Dokumen Dalaman JTM Muka Surat 14
+
+=== PAGE 15 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+Lajur Jenis Data Keterangan
+applicant_name text Nama pemohon (medan borang FR-2).
+phone_no text No. telefon pemohon (medan borang FR-2).
+email text E-mel pemohon (medan borang FR-2).
+course_name text Nama kursus/program (medan borang FR-2).
+start_time timestamptz Masa mula penggunaan bilik.
+end_time timestamptz Masa tamat penggunaan bilik.
+participant_count int Anggaran bilangan peserta (untuk semakan kapasiti).
+status text (enum) draft | pending | under_review | approved | rejected | cancelled |
+completed.
+approved_by uuid (FK fi Supervisor yang meluluskan/menolak.
+profiles.id, null)
+remarks text Catatan Supervisor (sebab tolak/kembali).
+notes text Catatan tambahan pemohon (opsyenal).
+10.5 booking_equipment (Jadual Junction)
+Lajur Jenis Data Keterangan
+booking_id uuid (FK fi Rujukan tempahan.
+bookings.id)
+equipment_id uuid (FK fi Rujukan peralatan dipohon.
+equipment.id)
+quantity int Kuantiti peralatan diperlukan bagi tempahan berkenaan.
+10.6 booking_status_history (Audit Status)
+Lajur Jenis Data Keterangan
+id uuid (PK) Pengecam unik rekod sejarah.
+booking_id uuid (FK fi Tempahan berkaitan.
+bookings.id)
+old_status text Status sebelum perubahan.
+new_status text Status selepas perubahan.
+changed_by uuid (FK fi Pengguna yang membuat perubahan.
+profiles.id)
+changed_at timestamptz Cap masa perubahan.
+10.7 notifications
+Lajur Jenis Data Keterangan
+id uuid (PK) Pengecam unik notifikasi.
+SULIT — Dokumen Dalaman JTM Muka Surat 15
+
+=== PAGE 16 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+Lajur Jenis Data Keterangan
+recipient_id uuid (FK fi Penerima notifikasi.
+profiles.id)
+booking_id uuid (FK fi Tempahan berkaitan (jika ada).
+bookings.id,
+null)
+type text (enum) conflict | room_full | cancelled | approved | rejected | reminder |
+escalation.
+message text Kandungan mesej notifikasi.
+is_read boolean Status telah dibaca/belum.
+channel text in_app | email | both.
+10.8 audit_logs
+Lajur Jenis Data Keterangan
+id uuid (PK) Pengecam unik log.
+actor_id uuid (FK fi Pengguna yang melakukan tindakan.
+profiles.id)
+action text Contoh: CREATE_BOOKING, APPROVE_BOOKING,
+CANCEL_BOOKING.
+target_table text Jadual yang terlibat (contoh: bookings).
+target_id uuid ID rekod yang terlibat.
+metadata jsonb Butiran tambahan (nilai lama/baharu, IP, dsb.).
+SULIT — Dokumen Dalaman JTM Muka Surat 16
+
+=== PAGE 17 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+11. Reka Bentuk API & Row-Level Security (RLS)
+11.1 Pendekatan API
+Sistem menggunakan Supabase auto-generated REST API (PostgREST) dan Supabase JS Client SDK bagi
+kebanyakan operasi CRUD dari frontend. Logik kompleks (semakan pertindihan, penghantaran notifikasi,
+tugasan berjadual) dilaksanakan melalui Supabase Edge Functions yang dipanggil sebagai RPC (Remote
+Procedure Call) atau HTTP endpoint.
+Fungsi Kaedah Endpoint/Nama Fungsi Catatan
+Semak RPC Function check_room_availability(room_ Mengembalikan senarai konflik
+Ketersediaan Bilik id, start_time, end_time) (jika ada) & status kapasiti.
+Cipta Tempahan Supabase Client bookings (insert) Trigger DB menjalankan semakan
+Insert + Trigger konflik & mencipta notifikasi
+Supervisor.
+Luluskan/Tolak Supabase Client bookings (update status) Hanya boleh dipanggil oleh
+Tempahan Update peranan supervisor; mencetuskan
+(RLS-protected) notifikasi kepada pemohon.
+Hantar Notifikasi Edge Function send-notification Dipanggil oleh Database
+E-mel Webhook selepas insert pada
+jadual notifications.
+Peringatan Scheduled Edge booking-reminder-job Berjalan setiap jam; menyemak
+Berjadual Function (cron) tempahan akan datang dalam 24
+jam/1 jam.
+Laporan RPC Function / View get_room_utilization_report(dat Mengagregatkan data tempahan
+Penggunaan e_range) mengikut bilik & tempoh masa.
+11.2 Contoh Konsep Dasar RLS (Row-Level Security)
+(cid:127) profiles: Pengguna hanya boleh SELECT/UPDATE rekod sendiri; Administrator boleh akses semua rekod.
+(cid:127) bookings (SELECT): User hanya nampak rekod dengan user_id = auth.uid(); Supervisor & Administrator
+nampak semua rekod.
+(cid:127) bookings (INSERT): Dibenarkan untuk semua peranan yang disahkan (authenticated); user_id mesti sepadan
+dengan auth.uid().
+(cid:127) bookings (UPDATE status fi approved/rejected): Hanya dibenarkan jika role pengguna semasa = 'supervisor'
+atau 'administrator'.
+(cid:127) bookings (UPDATE/DELETE oleh User): Hanya dibenarkan jika user_id = auth.uid() DAN status masih
+'pending'.
+(cid:127) rooms, equipment: SELECT terbuka kepada semua pengguna disahkan; INSERT/UPDATE/DELETE hanya
+untuk 'administrator'.
+(cid:127) audit_logs: Hanya boleh dibaca oleh 'administrator'; ditulis secara automatik melalui trigger (bukan input
+manual).
+SULIT — Dokumen Dalaman JTM Muka Surat 17
+
+=== PAGE 18 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+12. Peranan GLM 5.2 dalam Pembangunan Sistem
+GLM 5.2 digunakan sebagai AI Development Engine / pair-engineer sepanjang kitaran pembangunan sistem
+ini, dengan PRD ini bertindak sebagai spesifikasi rujukan utama (source of truth) untuk setiap arahan (prompt)
+yang diberikan kepada model.
+Aktiviti Pembangunan Peranan GLM 5.2
+Penjanaan Skema Pangkalan Menjana fail migration SQL Supabase (CREATE TABLE, FK constraints, indexes)
+Data berdasarkan model data di Bahagian 10.
+Penjanaan Dasar RLS Menjana polisi Row-Level Security bagi setiap jadual berdasarkan matriks
+kebenaran di Bahagian 4 & 11.2.
+Penjanaan Kod Frontend Menjana komponen UI (borang tempahan, kalendar, dashboard peranan)
+mengikut senarai skrin di Bahagian 13.
+Penjanaan Edge Functions Menjana kod Deno/TypeScript untuk send-notification, check_room_availability,
+dan tugasan berjadual.
+Penjanaan Ujian Menjana ujian unit & integrasi (contoh: senario pertindihan, kelulusan tanpa
+kebenaran, notifikasi tercetus).
+Semakan Kod & Keselamatan Menyemak kod yang dijana untuk potensi kelemahan (contoh: kebocoran RLS,
+pengesahan input borang).
+Dokumentasi Teknikal Menjana dokumentasi API, README pemasangan, dan panduan pengguna
+berdasarkan PRD.
+Nota Penting: Walaupun GLM 5.2 mempercepatkan penjanaan kod, semua migration SQL, dasar RLS, dan logik
+kelulusan yang dijana mesti disemak dan diuji oleh Unit Teknologi Maklumat JTM sebelum digunakan
+(deploy) ke persekitaran produksi, khususnya bagi memastikan tiada kebocoran data antara bahagian atau
+peranan.
+SULIT — Dokumen Dalaman JTM Muka Surat 18
+
+=== PAGE 19 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+13. Reka Bentuk Antara Muka (UI/UX Screen List)
+Nama Skrin Peranan Berkaitan Fungsi Utama
+Log Masuk / Daftar Semua Log masuk melalui Supabase Auth; pautan 'lupa kata
+laluan'.
+Dashboard User User Ringkasan tempahan sendiri
+(Pending/Approved/Rejected), butang 'Tempah Bilik
+Baharu'.
+Borang Tempahan Baharu User Medan mengikut FR-2 (nama, telefon, e-mel, kursus,
+waktu, peralatan); paparan amaran konflik masa nyata.
+Kalendar Ketersediaan Bilik User, Supervisor Paparan visual slot tersedia/tempahan mengikut bilik &
+tarikh.
+Dashboard Supervisor Supervisor Senarai tempahan menunggu kelulusan; butang
+Approve/Reject/Return; penapis mengikut bilik/tarikh.
+Butiran Tempahan Semua (mengikut Paparan penuh maklumat tempahan, sejarah status,
+kebenaran) dan catatan.
+Panel Pentadbiran — Bilik & Administrator CRUD data induk bilik kuliah dan peralatan.
+Peralatan
+Panel Pentadbiran — Administrator Urus akaun pengguna, tetapkan peranan
+Pengguna & Peranan (user/supervisor/administrator).
+Pusat Notifikasi Semua Senarai notifikasi (dibaca/belum dibaca) dengan ikon
+loceng masa nyata.
+Laporan Penggunaan Bilik Supervisor, Carta & jadual penggunaan bilik mengikut tempoh;
+Administrator eksport CSV/PDF.
+SULIT — Dokumen Dalaman JTM Muka Surat 19
+
+=== PAGE 20 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+14. Pelan Penggunaan (Deployment Plan) — Netlify
+Perkara Butiran
+Repositori Kod Kod sumber disimpan di GitHub/GitLab; struktur monorepo (frontend +
+supabase/migrations + supabase/functions).
+Persekitaran Tiga persekitaran: Development (tempatan), Staging (Netlify Deploy Preview + Supabase
+(Environments) Project berasingan), Production.
+CI/CD Netlify Build dikonfigurasi untuk auto-deploy setiap 'push' ke branch 'main' (production)
+dan 'develop' (staging); Deploy Preview automatik bagi setiap Pull Request.
+Environment Variables SUPABASE_URL, SUPABASE_ANON_KEY disimpan sebagai Netlify Environment
+Variables (tidak didedahkan dalam kod sumber); service_role key hanya digunakan dalam
+Supabase Edge Functions, bukan frontend.
+Netlify Functions Digunakan untuk tugasan yang memerlukan kunci sulit tambahan atau integrasi pihak
+ketiga yang tidak sesuai dijalankan terus di client-side.
+Domain & SSL Domain dalaman JTM (contoh: etempahan.jtm.gov.my) dipetakan ke Netlify; sijil SSL/TLS
+disediakan automatik oleh Netlify.
+Sandaran (Backup) Supabase menyediakan automated daily backups; backup tambahan (logical dump)
+dijadualkan mingguan ke storan berasingan.
+Rollback Netlify menyimpan sejarah setiap deployment; rollback ke versi sebelumnya boleh
+dilakukan serta-merta melalui panel Netlify.
+SULIT — Dokumen Dalaman JTM Muka Surat 20
+
+=== PAGE 21 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+15. Strategi Pengujian (Testing Strategy)
+Jenis Ujian Fokus
+Ujian Unit Fungsi logik kritikal: pengiraan konflik masa, pengesahan kapasiti, pengiraan
+status tempahan.
+Ujian Integrasi Interaksi antara frontend, Supabase Auth, RLS policies, dan Edge Functions
+(contoh: cipta tempahan fi trigger notifikasi).
+Ujian Keselamatan/RLS Pengesahan bahawa peranan 'User' tidak boleh mengakses/mengubah tempahan
+bahagian lain atau meluluskan tempahan sendiri.
+Ujian Penerimaan Pengguna Dijalankan bersama Ketua Bahagian Pusat Sumber dan wakil kakitangan sebelum
+(UAT) pelancaran produksi.
+Ujian Prestasi Ujian beban (load test) bagi senario tempahan serentak (concurrent booking) pada
+bilik yang sama untuk mengesahkan enjin konflik berfungsi tepat.
+Ujian Regresi Dijalankan automatik melalui CI/CD Netlify sebelum setiap deployment ke
+Production.
+SULIT — Dokumen Dalaman JTM Muka Surat 21
+
+=== PAGE 22 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+16. Pematuhan & Keselamatan
+(cid:127) PDPA 2010: Data peribadi pemohon (nama, no. telefon, e-mel) disimpan dengan kebenaran akses terhad
+mengikut peranan; tiada perkongsian data dengan pihak ketiga tanpa keperluan operasi yang sah.
+(cid:127) Kerangka Keselamatan Siber Sektor Awam: Penggunaan HTTPS/TLS, autentikasi berasaskan token
+(JWT), dan dasar kata laluan minimum selaras dengan garis panduan keselamatan ICT sektor awam.
+(cid:127) MyDigital / Prinsip Cloud-First Kerajaan: Penggunaan perkhidmatan awan (Supabase, Netlify) selaras
+dengan dasar 'Cloud First' kerajaan Malaysia, tertakluk kepada kelulusan dan penilaian risiko IT JTM.
+(cid:127) Pengekalan Data (Data Retention): Rekod tempahan & log audit disimpan sekurang-kurangnya 3 tahun atau
+mengikut polisi rekod rasmi jabatan.
+(cid:127) Kawalan Akses Fizikal/Log Masuk: Had percubaan log masuk gagal (rate limiting) disediakan Supabase
+Auth untuk mengelakkan serangan brute-force.
+SULIT — Dokumen Dalaman JTM Muka Surat 22
+
+=== PAGE 23 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+17. Pelan Pelaksanaan & Jadual Masa (Milestones)
+Fasa Anggaran Aktiviti Utama
+Tempoh
+Fasa 1: Perancangan & Reka Minggu 1–2 Pengesahan PRD, reka bentuk skema DB, wireframe UI,
+Bentuk persediaan projek Supabase & Netlify.
+Fasa 2: Pembangunan Minggu 3–5 Migration SQL, dasar RLS, Edge Functions (conflict check,
+Backend notification), penyediaan Supabase Auth & peranan.
+Fasa 3: Pembangunan Minggu 4–7 (selari) Borang tempahan, kalendar, dashboard
+Frontend User/Supervisor/Administrator; integrasi dengan Supabase
+Client SDK.
+Fasa 4: Sistem Notifikasi Minggu 6–8 Integrasi Realtime, Edge Function e-mel, tugasan berjadual
+(reminder/eskalasi).
+Fasa 5: Pengujian (SIT/UAT) Minggu 9–10 Ujian integrasi sistem, ujian keselamatan RLS, UAT
+bersama Pusat Sumber.
+Fasa 6: Deployment Produksi Minggu 11 Deploy ke Netlify Production, konfigurasi domain, latihan
+pengguna akhir.
+Fasa 7: Sokongan Selepas Minggu 12+ Pemantauan sistem, pembetulan pepijat (bug-fixing),
+Pelancaran pengumpulan maklum balas untuk Fasa 2 (roadmap).
+SULIT — Dokumen Dalaman JTM Muka Surat 23
+
+=== PAGE 24 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+18. Risiko & Mitigasi
+Risiko Tahap Mitigasi
+Kebocoran data akibat konfigurasi RLS yang Tinggi Semakan kod (code review) wajib oleh Unit IT JTM
+tidak lengkap. bagi setiap dasar RLS yang dijana GLM 5.2
+sebelum deploy.
+Kegagalan penghantaran e-mel notifikasi (pihak Sederhana Notifikasi in-app kekal sebagai saluran utama;
+ketiga down). e-mel sebagai saluran sokongan dengan
+mekanisme retry.
+Percanggahan status akibat 'race condition' Sederhana Gunakan constraint unik/exclusion constraint pada
+(dua tempahan serentak untuk slot sama). peringkat Postgres (bukan hanya semakan
+aplikasi) untuk mengelak pertindihan.
+Kebergantungan kepada perkhidmatan pihak Rendah–S Pemantauan status Supabase/Netlify; backup data
+ketiga (Supabase/Netlify) — risiko outage. ederhana berkala; komunikasi status kepada pengguna
+semasa outage.
+Rintangan pengguna terhadap sistem baharu Sederhana Sesi latihan & panduan pengguna ringkas (quick
+(change management). guide) semasa pelancaran; tempoh sokongan
+intensif Fasa 7.
+SULIT — Dokumen Dalaman JTM Muka Surat 24
+
+=== PAGE 25 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+19. Metrik Kejayaan (Success Metrics / KPIs)
+Metrik Sasaran (Target) Sumber Data
+Pengurangan pertindihan tempahan Sifar (0) kes selepas Log sistem / audit_logs
+(double-booking) pelancaran Fasa 1
+Masa purata kelulusan tempahan £ 24 jam dari penghantaran booking_status_history (timestamp
+Pending fi Approved)
+Kadar penggunaan sistem oleh kakitangan ‡ 80% tempahan dibuat Bilangan rekod bookings vs
+JTM melalui sistem (bukan manual) anggaran keperluan sedia ada
+dalam 3 bulan
+Kepuasan pengguna (UAT/survey ‡ 4.0 / 5.0 Borang maklum balas pengguna
+pasca-pelancaran)
+Ketepatan masa penghantaran notifikasi ‡ 95% dihantar dalam < 1 minit Log Edge Function /
+dari peristiwa pencetus notifications.created_at
+SULIT — Dokumen Dalaman JTM Muka Surat 25
+
+=== PAGE 26 ===
+JABATAN TENAGA MANUSIA (JTM) e-Tempahan PS-JTM — PRD v1.0
+20. Lampiran: Glosari
+Istilah Definisi
+RLS (Row-Level Mekanisme keselamatan Postgres/Supabase yang mengehadkan akses ke baris data
+Security) tertentu berdasarkan identiti/peranan pengguna.
+RBAC Role-Based Access Control — kawalan akses berdasarkan peranan pengguna (User,
+Supervisor, Administrator).
+Edge Function Fungsi serverless yang dijalankan berhampiran pengguna (Supabase Edge Functions
+berasaskan Deno).
+Realtime Ciri Supabase yang membolehkan aplikasi menerima kemas kini data secara langsung
+tanpa refresh halaman.
+JWT (JSON Web Token) Token digital yang digunakan Supabase Auth untuk mengesahkan identiti pengguna
+pada setiap permintaan API.
+CI/CD Continuous Integration/Continuous Deployment — automasi ujian dan penggunaan
+(deployment) kod, disokong oleh Netlify.
+SLA (Service Level Tempoh masa sasaran yang ditetapkan untuk sesuatu tindakan (contoh: kelulusan
+Agreement) tempahan dalam 24 jam).
+GLM 5.2 Model AI generatif yang digunakan sebagai enjin pembangunan (development engine)
+untuk menjana kod dan dokumentasi teknikal berdasarkan spesifikasi PRD ini.
+Dokumen ini adalah draf cadangan awal (v1.0) dan tertakluk kepada semakan lanjut oleh Ketua Bahagian Pusat
+Sumber, Unit Teknologi Maklumat JTM, dan pihak pengurusan sebelum kelulusan pembangunan sistem
+dijalankan.
+SULIT — Dokumen Dalaman JTM Muka Surat 26
+

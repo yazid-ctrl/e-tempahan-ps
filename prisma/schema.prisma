@@ -1,0 +1,202 @@
+// e-Tempahan PS-JTM — Sistem Tempahan Bilik Kuliah Pusat Sumber
+// Jabatan Tenaga Manusia (JTM) — PRD v1.0
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// profiles (extends auth identity)
+// PRD §10.1
+// ============================================================
+model Profile {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String // bcrypt hash
+  fullName  String
+  phoneNo   String?
+  bahagian  String?
+  role      String   @default("user") // user | supervisor | administrator
+  isActive  Boolean  @default(true)
+  failedLoginAttempts Int @default(0)
+  lockedUntil DateTime?
+  lastLoginAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings            Booking[]
+  approvedBookings    Booking[]     @relation("ApprovedBy")
+  statusChangedBy     BookingStatusHistory[] @relation("ChangedBy")
+  notifications        Notification[]
+  auditLogsActor      AuditLog[]
+  blackoutDates        BlackoutDate[]
+
+  @@index([role])
+}
+
+// ============================================================
+// rooms (Bilik Kuliah) — PRD §10.2
+// ============================================================
+model Room {
+  id        String   @id @default(cuid())
+  roomName  String
+  location  String
+  capacity  Int
+  isActive  Boolean  @default(true)
+  imageUrl  String?
+  description String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings       Booking[]
+  blackoutDates  BlackoutDate[]
+
+  @@index([isActive])
+}
+
+// ============================================================
+// equipment (Peralatan) — PRD §10.3
+// ============================================================
+model Equipment {
+  id                String   @id @default(cuid())
+  equipmentName     String
+  quantityAvailable Int
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  bookingEquipment BookingEquipment[]
+}
+
+// ============================================================
+// bookings (Tempahan) — PRD §10.4
+// status: draft | pending | under_review | approved | rejected | cancelled | completed
+// ============================================================
+model Booking {
+  id               String   @id @default(cuid())
+  userId           String
+  roomId           String
+  applicantName    String
+  phoneNo          String
+  email            String
+  courseName       String
+  startTime        DateTime
+  endTime          DateTime
+  participantCount Int?
+  status           String   @default("pending")
+  approvedBy       String?
+  remarks          String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user          Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room          Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  approvedByRel Profile?  @relation("ApprovedBy", fields: [approvedBy], references: [id])
+  equipment     BookingEquipment[]
+  statusHistory BookingStatusHistory[]
+  notifications  Notification[]
+
+  @@index([userId])
+  @@index([roomId])
+  @@index([status])
+  @@index([startTime, endTime])
+}
+
+// ============================================================
+// booking_equipment (Junction) — PRD §10.5
+// ============================================================
+model BookingEquipment {
+  id          String @id @default(cuid())
+  bookingId   String
+  equipmentId String
+  quantity    Int
+
+  booking   Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  equipment Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([equipmentId])
+}
+
+// ============================================================
+// booking_status_history (Audit Status) — PRD §10.6
+// ============================================================
+model BookingStatusHistory {
+  id         String   @id @default(cuid())
+  bookingId  String
+  oldStatus  String?
+  newStatus  String
+  changedBy  String
+  changedAt  DateTime @default(now())
+  remarks    String?
+
+  booking    Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  changedByRel Profile @relation("ChangedBy", fields: [changedBy], references: [id])
+
+  @@index([bookingId])
+}
+
+// ============================================================
+// blackout_dates — PRD §FR-6.3 (Supervisor sets maintenance blackout)
+// ============================================================
+model BlackoutDate {
+  id          String   @id @default(cuid())
+  roomId      String
+  startTime   DateTime
+  endTime     DateTime
+  reason      String
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  room      Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  creator   Profile @relation(fields: [createdBy], references: [id])
+
+  @@index([roomId])
+}
+
+// ============================================================
+// notifications — PRD §10.7
+// type: conflict | room_full | cancelled | approved | rejected | reminder | escalation
+// channel: in_app | email | both
+// ============================================================
+model Notification {
+  id           String   @id @default(cuid())
+  recipientId  String
+  bookingId    String?
+  type         String
+  message      String
+  isRead       Boolean  @default(false)
+  channel      String   @default("in_app")
+  createdAt    DateTime @default(now())
+
+  recipient Profile  @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead])
+  @@index([createdAt])
+}
+
+// ============================================================
+// audit_logs — PRD §10.8
+// ============================================================
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String?
+  action       String // CREATE_BOOKING, APPROVE_BOOKING, REJECT_BOOKING, CANCEL_BOOKING, etc.
+  targetTable  String
+  targetId     String?
+  metadata     String // JSON string (old/new values, IP, etc.)
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  actor Profile? @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
