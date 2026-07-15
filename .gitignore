@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -46,9 +47,20 @@ local-*
 *.log
 dev.log
 dev.out.log
+realtime.log
+keepalive.log
+keepalive-loop.log
+watchdog.log
+server.log
 test
 prompt
 
-server.log
+# SQLite database (now using Supabase PostgreSQL)
+/db/
+
 # Skills directory
 /skills/
+
+# Tool results / temp
+/tool-results/
+/prd_content.txt
